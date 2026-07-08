@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}Add Employee – EMS{% endblock %}
+{% block page_title %}Add Employee{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-2">
+            <i class="bi bi-person-plus-fill fs-4"></i>
+          </div>
+          <div>
+            <h5 class="fw-bold mb-0">New Employee</h5>
+            <small class="text-muted">Fill in the employee details below</small>
+          </div>
+        </div>
+      </div>
+      <div class="card-body px-4 pb-4">
+        <form method="POST" novalidate>
+          <div class="row g-3">
+            <!-- Personal Information -->
+            <div class="col-12">
+              <h6 class="text-primary fw-semibold border-bottom pb-2 mb-1">
+                <i class="bi bi-person-lines-fill me-2"></i>Personal Information
+              </h6>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">First Name <span class="text-danger">*</span></label>
+              <input type="text" name="first_name" class="form-control" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Last Name <span class="text-danger">*</span></label>
+              <input type="text" name="last_name" class="form-control" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email <span class="text-danger">*</span></label>
+              <input type="email" name="email" class="form-control" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone</label>
+              <input type="tel" name="phone" class="form-control" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Gender</label>
+              <select name="gender" class="form-select">
+                <option value="">Select</option>
+                <option>Male</option>
+                <option>Female</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Date of Birth</label>
+              <input type="date" name="date_of_birth" class="form-control" />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Date of Joining <span class="text-danger">*</span></label>
+              <input type="date" name="date_of_joining" class="form-control" required />
+            </div>
+            <div class="col-12">
+              <label class="form-label">Address</label>
+              <textarea name="address" class="form-control" rows="2"></textarea>
+            </div>
+
+            <!-- Job Details -->
+            <div class="col-12 mt-2">
+              <h6 class="text-primary fw-semibold border-bottom pb-2 mb-1">
+                <i class="bi bi-briefcase-fill me-2"></i>Job Details
+              </h6>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Designation</label>
+              <input type="text" name="designation" class="form-control"
+                     placeholder="e.g. Software Engineer" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Department</label>
+              <select name="department_id" class="form-select">
+                <option value="">Select Department</option>
+                {% for d in departments %}
+                <option value="{{ d.id }}">{{ d.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Salary (₹)</label>
+              <input type="number" name="salary" class="form-control" min="0" step="100" />
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-check-lg me-2"></i>Save Employee
+            </button>
+            <a href="{{ url_for('employees') }}" class="btn btn-outline-secondary px-4">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

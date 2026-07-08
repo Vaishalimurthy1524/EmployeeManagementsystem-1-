@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% block title %}Departments – EMS{% endblock %}
+{% block page_title %}Departments{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Add / Edit Form -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-diagram-3 me-2 text-primary"></i>
+          <span id="formTitle">Add Department</span>
+        </h6>
+      </div>
+      <div class="card-body px-4 pb-4">
+        <form method="POST" id="deptForm">
+          <input type="hidden" name="action" value="add" id="formAction" />
+          <input type="hidden" name="dept_id" id="editDeptId" />
+          <div class="mb-3">
+            <label class="form-label">Department Name <span class="text-danger">*</span></label>
+            <input type="text" name="name" id="deptName" class="form-control" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea name="description" id="deptDesc" class="form-control" rows="3"
+                      placeholder="Brief description…"></textarea>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary" id="formBtn">
+              <i class="bi bi-plus-lg me-1"></i>Add
+            </button>
+            <button type="button" class="btn btn-outline-secondary"
+                    onclick="resetForm()">Reset</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Department List -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
+        <h6 class="fw-bold mb-0">All Departments ({{ depts | length }})</h6>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="px-4">#</th>
+                <th>Department Name</th>
+                <th>Description</th>
+                <th class="text-center">Employees</th>
+                <th class="text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for dept in depts %}
+              <tr>
+                <td class="px-4 text-muted">{{ loop.index }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-2 p-2">
+                      <i class="bi bi-diagram-3-fill"></i>
+                    </div>
+                    <span class="fw-semibold">{{ dept.name }}</span>
+                  </div>
+                </td>
+                <td class="text-muted small">{{ dept.description or '—' }}</td>
+                <td class="text-center">
+                  <span class="badge bg-primary rounded-pill">{{ dept_counts[dept.id] }}</span>
+                </td>
+                <td class="text-center">
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-warning"
+                            onclick="editDept({{ dept.id }}, '{{ dept.name }}', '{{ dept.description or '' }}')"
+                            title="Edit">
+                      <i class="bi bi-pencil-fill"></i>
+                    </button>
+                    {% if dept_counts[dept.id] == 0 %}
+                    <button class="btn btn-outline-danger"
+                            onclick="deleteDept({{ dept.id }}, '{{ dept.name }}')"
+                            title="Delete">
+                      <i class="bi bi-trash-fill"></i>
+                    </button>
+                    {% else %}
+                    <button class="btn btn-outline-secondary" disabled title="Has employees">
+                      <i class="bi bi-trash-fill"></i>
+                    </button>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="5" class="text-center py-5 text-muted">No departments yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-0">
+        <h5 class="modal-title">Delete Department</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        Delete department <strong id="delDeptName"></strong>? This cannot be undone.
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="POST" id="deleteForm">
+          <input type="hidden" name="action" value="delete" />
+          <input type="hidden" name="dept_id" id="delDeptId" />
+          <button class="btn btn-danger">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editDept(id, name, desc) {
+  document.getElementById('formTitle').textContent = 'Edit Department';
+  document.getElementById('formAction').value = 'edit';
+  document.getElementById('editDeptId').value = id;
+  document.getElementById('deptName').value = name;
+  document.getElementById('deptDesc').value = desc;
+  document.getElementById('formBtn').innerHTML = '<i class="bi bi-check-lg me-1"></i>Update';
+  document.getElementById('deptName').focus();
+}
+function resetForm() {
+  document.getElementById('formTitle').textContent = 'Add Department';
+  document.getElementById('formAction').value = 'add';
+  document.getElementById('editDeptId').value = '';
+  document.getElementById('deptName').value = '';
+  document.getElementById('deptDesc').value = '';
+  document.getElementById('formBtn').innerHTML = '<i class="bi bi-plus-lg me-1"></i>Add';
+}
+function deleteDept(id, name) {
+  document.getElementById('delDeptName').textContent = name;
+  document.getElementById('delDeptId').value = id;
+  new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+{% endblock %}

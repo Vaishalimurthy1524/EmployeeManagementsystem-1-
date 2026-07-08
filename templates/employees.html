@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block title %}Employees – EMS{% endblock %}
+{% block page_title %}Employees{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="card-header bg-white border-0 px-4 pt-4 pb-0">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <h5 class="fw-bold mb-0 me-auto">Employee Directory</h5>
+      <a href="{{ url_for('import_employees') }}" class="btn btn-outline-success btn-sm">
+        <i class="bi bi-file-earmark-arrow-up me-1"></i>Import Excel
+      </a>
+      <a href="{{ url_for('export_employees') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-download me-1"></i>Export
+      </a>
+      <a href="{{ url_for('add_employee') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-person-plus-fill me-1"></i>Add Employee
+      </a>
+    </div>
+
+    <!-- Filters -->
+    <form method="GET" class="row g-2 mb-3">
+      <div class="col-md-4">
+        <input type="text" name="search" class="form-control form-control-sm"
+               placeholder="Search name, ID, email, designation…" value="{{ search }}">
+      </div>
+      <div class="col-md-3">
+        <select name="dept" class="form-select form-select-sm">
+          <option value="">All Departments</option>
+          {% for d in departments %}
+          <option value="{{ d.id }}" {% if dept_filter == d.id|string %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="status" class="form-select form-select-sm">
+          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+          <option value="" {% if not status_filter %}selected{% endif %}>All</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-sm btn-primary w-100">
+          <i class="bi bi-search me-1"></i>Filter
+        </button>
+      </div>
+      <div class="col-md-1">
+        <a href="{{ url_for('employees') }}" class="btn btn-sm btn-outline-secondary w-100" title="Clear">
+          <i class="bi bi-x-lg"></i>
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="empTable">
+        <thead class="table-light">
+          <tr>
+            <th class="px-4">#</th>
+            <th>Emp ID</th>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Designation</th>
+            <th>Contact</th>
+            <th>Joining Date</th>
+            <th>Salary</th>
+            <th>Status</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for emp in employees %}
+          <tr>
+            <td class="px-4 text-muted">{{ loop.index }}</td>
+            <td><span class="badge bg-light text-dark border">{{ emp.employee_id }}</span></td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="avatar-sm bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold">
+                  {{ emp.first_name[0].upper() }}
+                </div>
+                <div>
+                  <div class="fw-semibold">{{ emp.full_name }}</div>
+                  <small class="text-muted">{{ emp.email }}</small>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if emp.department %}
+              <span class="badge bg-info bg-opacity-10 text-info">{{ emp.department.name }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ emp.designation or '—' }}</td>
+            <td>{{ emp.phone or '—' }}</td>
+            <td>{{ emp.date_of_joining.strftime('%d %b %Y') if emp.date_of_joining else '—' }}</td>
+            <td>₹{{ '{:,.0f}'.format(emp.salary) if emp.salary else '—' }}</td>
+            <td>
+              <span class="badge bg-{{ 'success' if emp.status == 'active' else 'secondary' }}">
+                {{ emp.status.title() }}
+              </span>
+            </td>
+            <td class="text-center">
+              <div class="btn-group btn-group-sm">
+                <a href="{{ url_for('edit_employee', emp_id=emp.id) }}"
+                   class="btn btn-outline-primary" title="Edit">
+                  <i class="bi bi-pencil-fill"></i>
+                </a>
+                <button class="btn btn-outline-danger" title="Deactivate"
+                        onclick="confirmDelete({{ emp.id }}, '{{ emp.full_name }}')">
+                  <i class="bi bi-person-x-fill"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="10" class="text-center py-5 text-muted">
+              <i class="bi bi-people fs-1 d-block mb-2 opacity-25"></i>
+              No employees found.
+              <a href="{{ url_for('add_employee') }}">Add one now.</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card-footer bg-white border-0 px-4 py-3">
+    <small class="text-muted">Showing {{ employees | length }} employee(s)</small>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold">Confirm Deactivation</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to deactivate <strong id="empNameHolder"></strong>?
+        This will mark the employee as inactive.</p>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form id="deleteForm" method="POST">
+          <button type="submit" class="btn btn-danger">Deactivate</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function confirmDelete(id, name) {
+  document.getElementById('empNameHolder').textContent = name;
+  document.getElementById('deleteForm').action = '/employees/delete/' + id;
+  new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+</script>
+{% endblock %}

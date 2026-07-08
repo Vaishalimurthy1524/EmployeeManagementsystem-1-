@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block title %}Leave Management – EMS{% endblock %}
+{% block page_title %}Leave Management{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <!-- Apply Leave Form -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top:80px;">
+      <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-calendar-plus me-2 text-primary"></i>Apply Leave</h6>
+      </div>
+      <div class="card-body px-4 pb-4">
+        <form method="POST">
+          <input type="hidden" name="action" value="apply" />
+          <div class="mb-3">
+            <label class="form-label">Employee <span class="text-danger">*</span></label>
+            <select name="employee_id" class="form-select" required>
+              <option value="">Select Employee</option>
+              {% for emp in employees %}
+              <option value="{{ emp.id }}">{{ emp.full_name }} ({{ emp.employee_id }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Leave Type <span class="text-danger">*</span></label>
+            <select name="leave_type" class="form-select" required>
+              <option value="">Select Type</option>
+              <option value="sick">Sick Leave</option>
+              <option value="casual">Casual Leave</option>
+              <option value="earned">Earned Leave</option>
+              <option value="unpaid">Unpaid Leave</option>
+              <option value="maternity">Maternity Leave</option>
+              <option value="paternity">Paternity Leave</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">From Date <span class="text-danger">*</span></label>
+            <input type="date" name="from_date" class="form-control" required id="fromDate"
+                   onchange="calcDays()" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">To Date <span class="text-danger">*</span></label>
+            <input type="date" name="to_date" class="form-control" required id="toDate"
+                   onchange="calcDays()" />
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Duration</label>
+            <div class="form-control bg-light text-muted" id="dayCount">—</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Reason</label>
+            <textarea name="reason" class="form-control" rows="3"
+                      placeholder="Optional reason…"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-send me-2"></i>Submit Request
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leave List -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 px-4 pt-4 pb-0 d-flex justify-content-between">
+        <h6 class="fw-bold mb-0">Leave Requests</h6>
+        <div class="d-flex gap-2">
+          {% for st, label, cls in [('','All','secondary'),('pending','Pending','warning'),('approved','Approved','success'),('rejected','Rejected','danger')] %}
+          <a href="{{ url_for('leave', status=st) }}"
+             class="btn btn-sm btn-{{ 'outline-' + cls if status_filter != st else cls }}">
+            {{ label }}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="px-4">#</th>
+                <th>Employee</th>
+                <th>Type</th>
+                <th>Period</th>
+                <th>Days</th>
+                <th>Applied On</th>
+                <th>Status</th>
+                <th class="text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for lr in leaves %}
+              <tr>
+                <td class="px-4 text-muted">{{ loop.index }}</td>
+                <td>
+                  <div class="fw-semibold">{{ lr.employee.full_name }}</div>
+                  <small class="text-muted">{{ lr.employee.employee_id }}</small>
+                </td>
+                <td><span class="badge bg-secondary">{{ lr.leave_type.title() }}</span></td>
+                <td>
+                  <small>{{ lr.from_date.strftime('%d %b') }} – {{ lr.to_date.strftime('%d %b %Y') }}</small>
+                </td>
+                <td><span class="badge bg-light text-dark border">{{ lr.days }}</span></td>
+                <td><small class="text-muted">{{ lr.applied_on.strftime('%d %b %Y') }}</small></td>
+                <td>
+                  <span class="badge bg-{{ 'warning text-dark' if lr.status=='pending' else ('success' if lr.status=='approved' else 'danger') }}">
+                    {{ lr.status.title() }}
+                  </span>
+                </td>
+                <td class="text-center">
+                  {% if lr.status == 'pending' %}
+                  <form method="POST" class="d-inline">
+                    <input type="hidden" name="action" value="approve" />
+                    <input type="hidden" name="leave_id" value="{{ lr.id }}" />
+                    <button class="btn btn-sm btn-success" title="Approve">
+                      <i class="bi bi-check-lg"></i>
+                    </button>
+                  </form>
+                  <form method="POST" class="d-inline">
+                    <input type="hidden" name="action" value="reject" />
+                    <input type="hidden" name="leave_id" value="{{ lr.id }}" />
+                    <button class="btn btn-sm btn-danger" title="Reject">
+                      <i class="bi bi-x-lg"></i>
+                    </button>
+                  </form>
+                  {% else %}
+                  <small class="text-muted">{{ lr.reviewed_by or '—' }}</small>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="8" class="text-center py-5 text-muted">
+                  <i class="bi bi-calendar-x fs-1 d-block mb-2 opacity-25"></i>
+                  No leave requests found.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function calcDays() {
+  const from = document.getElementById('fromDate').value;
+  const to = document.getElementById('toDate').value;
+  if (from && to) {
+    const diff = Math.floor((new Date(to) - new Date(from)) / 86400000) + 1;
+    document.getElementById('dayCount').textContent = diff > 0 ? diff + ' day(s)' : 'Invalid range';
+  }
+}
+</script>
+{% endblock %}

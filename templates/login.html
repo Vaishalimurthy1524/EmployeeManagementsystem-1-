@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Login – EMS{% endblock %}
+
+{% block auth_content %}
+<div class="min-vh-100 d-flex align-items-center justify-content-center"
+     style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-5 col-lg-4">
+        <div class="card shadow-lg border-0 rounded-4">
+          <div class="card-body p-5">
+            <div class="text-center mb-4">
+              <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                   style="width:64px;height:64px;">
+                <i class="bi bi-building-fill-gear fs-2 text-white"></i>
+              </div>
+              <h4 class="fw-bold">EMS Portal</h4>
+              <p class="text-muted small">HR Management System</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ category }} py-2 small">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <form method="POST">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Username</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light">
+                    <i class="bi bi-person-fill text-muted"></i>
+                  </span>
+                  <input type="text" name="username" class="form-control"
+                         placeholder="Enter username" required autofocus />
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Password</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light">
+                    <i class="bi bi-lock-fill text-muted"></i>
+                  </span>
+                  <input type="password" name="password" id="pwd"
+                         class="form-control" placeholder="Enter password" required />
+                  <button class="btn btn-outline-secondary" type="button"
+                          onclick="togglePwd()">
+                    <i class="bi bi-eye" id="pwd-icon"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="mb-4 form-check">
+                <input type="checkbox" class="form-check-input" name="remember" id="remember" />
+                <label class="form-check-label small" for="remember">Remember me</label>
+              </div>
+              <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+              </button>
+            </form>
+
+            <p class="text-center text-muted small mt-4 mb-0">
+              Default: <strong>admin</strong> / <strong>admin123</strong>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function togglePwd() {
+  const p = document.getElementById('pwd');
+  const i = document.getElementById('pwd-icon');
+  if (p.type === 'password') { p.type = 'text'; i.className = 'bi bi-eye-slash'; }
+  else { p.type = 'password'; i.className = 'bi bi-eye'; }
+}
+</script>
+{% endblock %}

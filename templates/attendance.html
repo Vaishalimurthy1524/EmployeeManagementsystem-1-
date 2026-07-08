@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block title %}Attendance – EMS{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+
+{% block content %}
+<!-- Date selector + summary -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body px-4 py-3">
+        <form method="GET" class="d-flex align-items-center gap-3">
+          <label class="fw-semibold mb-0 text-nowrap">Select Date:</label>
+          <input type="date" name="date" value="{{ sel_date }}" class="form-control w-auto"
+                 max="{{ today.strftime('%Y-%m-%d') }}" onchange="this.form.submit()" />
+          <span class="text-muted small">
+            {{ sel_date_obj.strftime('%A, %d %B %Y') }}
+          </span>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-body px-4 py-3 d-flex align-items-center justify-content-around">
+        <div class="text-center">
+          <div class="fw-bold text-success fs-4">{{ summary.present }}</div>
+          <small class="text-muted">Present</small>
+        </div>
+        <div class="text-center">
+          <div class="fw-bold text-danger fs-4">{{ summary.absent }}</div>
+          <small class="text-muted">Absent</small>
+        </div>
+        <div class="text-center">
+          <div class="fw-bold text-warning fs-4">{{ summary.late }}</div>
+          <small class="text-muted">Late</small>
+        </div>
+        <div class="text-center">
+          <div class="fw-bold text-info fs-4">{{ summary.half_day }}</div>
+          <small class="text-muted">Half-day</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Mark form -->
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="card-header bg-white border-0 px-4 pt-4 pb-0 d-flex justify-content-between align-items-center">
+    <h5 class="fw-bold mb-0">
+      Attendance – {{ sel_date_obj.strftime('%d %B %Y') }}
+    </h5>
+    <div class="d-flex gap-2">
+      <button class="btn btn-sm btn-outline-success" onclick="markAll('present')">
+        <i class="bi bi-check-all me-1"></i>Mark All Present
+      </button>
+      <button class="btn btn-sm btn-outline-danger" onclick="markAll('absent')">
+        <i class="bi bi-x-circle me-1"></i>Mark All Absent
+      </button>
+    </div>
+  </div>
+
+  <div class="card-body px-4 pb-4">
+    <form method="POST">
+      <input type="hidden" name="action" value="bulk" />
+      <input type="hidden" name="bulk_date" value="{{ sel_date }}" />
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-3">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th>Employee</th>
+              <th>Department</th>
+              <th>Status</th>
+              <th>Check In</th>
+              <th>Check Out</th>
+              <th>Remarks</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for emp in employees %}
+            {% set att = attendance_map.get(emp.id) %}
+            <tr>
+              <td class="text-muted">{{ loop.index }}</td>
+              <td>
+                <div class="fw-semibold">{{ emp.full_name }}</div>
+                <small class="text-muted">{{ emp.employee_id }}</small>
+              </td>
+              <td>{{ emp.department.name if emp.department else '—' }}</td>
+              <td>
+                <input type="hidden" name="emp_ids" value="{{ emp.id }}" />
+                <select name="statuses" class="form-select form-select-sm att-status"
+                        style="width:120px;">
+                  {% for s in ['present','absent','late','half-day'] %}
+                  <option value="{{ s }}"
+                    {% if att and att.status == s %}selected
+                    {% elif not att and s == 'present' %}selected{% endif %}>
+                    {{ s.replace('-',' ').title() }}
+                  </option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td>
+                <input type="time" class="form-control form-control-sm"
+                       style="width:110px;" name="check_in_{{ emp.id }}"
+                       value="{{ att.check_in.strftime('%H:%M') if att and att.check_in else '' }}" />
+              </td>
+              <td>
+                <input type="time" class="form-control form-control-sm"
+                       style="width:110px;" name="check_out_{{ emp.id }}"
+                       value="{{ att.check_out.strftime('%H:%M') if att and att.check_out else '' }}" />
+              </td>
+              <td>
+                <input type="text" class="form-control form-control-sm"
+                       style="width:140px;" name="remarks_{{ emp.id }}"
+                       value="{{ att.remarks if att else '' }}" placeholder="Optional" />
+              </td>
+              <td>
+                {% if att %}
+                <span class="badge bg-{{ 'success' if att.status=='present' else ('danger' if att.status=='absent' else 'warning text-dark') }}">
+                  Saved
+                </span>
+                {% else %}
+                <span class="badge bg-light text-muted border">New</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="8" class="text-center py-5 text-muted">
+                No active employees found.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if employees %}
+      <button type="submit" class="btn btn-primary px-4">
+        <i class="bi bi-save me-2"></i>Save Attendance
+      </button>
+      {% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function markAll(status) {
+  document.querySelectorAll('.att-status').forEach(s => s.value = status);
+}
+</script>
+{% endblock %}

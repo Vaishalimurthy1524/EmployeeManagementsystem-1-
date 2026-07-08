@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Import Employees – EMS{% endblock %}
+{% block page_title %}Import from Excel{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 px-4 pt-4 pb-2">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-success bg-opacity-10 text-success rounded-3 p-2">
+            <i class="bi bi-file-earmark-excel-fill fs-4"></i>
+          </div>
+          <div>
+            <h5 class="fw-bold mb-0">Bulk Import Employees</h5>
+            <small class="text-muted">Upload Excel (.xlsx) or CSV with employee data. Duplicates are auto-detected.</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-body px-4 pb-4">
+        <!-- Steps -->
+        <div class="d-flex gap-2 mb-4">
+          <div class="badge bg-primary px-3 py-2">1. Download Template</div>
+          <div class="text-muted align-self-center">→</div>
+          <div class="badge bg-secondary px-3 py-2">2. Fill Data</div>
+          <div class="text-muted align-self-center">→</div>
+          <div class="badge bg-secondary px-3 py-2">3. Upload File</div>
+        </div>
+
+        <!-- Download template -->
+        <div class="alert alert-info d-flex align-items-center gap-3 mb-4">
+          <i class="bi bi-info-circle-fill fs-4"></i>
+          <div>
+            Download the template to see the required columns.
+            <a href="{{ url_for('download_template') }}" class="alert-link fw-semibold">
+              <i class="bi bi-download me-1"></i>Download Template
+            </a>
+          </div>
+        </div>
+
+        <!-- Required columns info -->
+        <div class="mb-4">
+          <h6 class="fw-semibold">Required Columns</h6>
+          <div class="d-flex flex-wrap gap-2">
+            {% for col in ['first_name','last_name','email','date_of_joining'] %}
+            <span class="badge bg-danger px-3 py-2">{{ col }}</span>
+            {% endfor %}
+          </div>
+          <h6 class="fw-semibold mt-3">Optional Columns</h6>
+          <div class="d-flex flex-wrap gap-2">
+            {% for col in ['phone','gender','date_of_birth','designation','department','salary','address','employee_id'] %}
+            <span class="badge bg-light text-dark border px-3 py-2">{{ col }}</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Duplicate detection notice -->
+        <div class="alert alert-warning d-flex gap-3 mb-4">
+          <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+          <div>
+            <strong>Duplicate Detection:</strong> The system checks for duplicate emails
+            both <em>within the uploaded file</em> and <em>against the existing database</em>.
+            Duplicate rows are skipped and reported after import.
+          </div>
+        </div>
+
+        <!-- Upload form -->
+        <form method="POST" enctype="multipart/form-data">
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Select File</label>
+            <div class="upload-area border border-2 border-dashed rounded-3 p-4 text-center"
+                 id="uploadArea">
+              <i class="bi bi-cloud-arrow-up fs-1 text-muted mb-2 d-block"></i>
+              <p class="text-muted mb-2">Drag & drop your file here, or click to browse</p>
+              <input type="file" name="file" id="fileInput" accept=".xlsx,.xls,.csv"
+                     class="d-none" required onchange="showFileName(this)" />
+              <button type="button" class="btn btn-outline-primary"
+                      onclick="document.getElementById('fileInput').click()">
+                <i class="bi bi-folder2-open me-2"></i>Browse File
+              </button>
+              <div id="fileName" class="mt-2 text-success fw-semibold"></div>
+            </div>
+            <small class="text-muted">Accepted: .xlsx, .xls, .csv (max 16 MB)</small>
+          </div>
+          <button type="submit" class="btn btn-success px-4" id="uploadBtn">
+            <i class="bi bi-upload me-2"></i>Import Employees
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showFileName(input) {
+  if (input.files[0]) {
+    document.getElementById('fileName').textContent = '✓ ' + input.files[0].name;
+  }
+}
+
+// Drag and drop
+const area = document.getElementById('uploadArea');
+area.addEventListener('dragover', e => { e.preventDefault(); area.classList.add('border-primary'); });
+area.addEventListener('dragleave', () => area.classList.remove('border-primary'));
+area.addEventListener('drop', e => {
+  e.preventDefault();
+  area.classList.remove('border-primary');
+  const fi = document.getElementById('fileInput');
+  fi.files = e.dataTransfer.files;
+  showFileName(fi);
+});
+</script>
+{% endblock %}
